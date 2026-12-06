@@ -4,14 +4,16 @@
  *
  * Design Patterns:
  * 1. Strategy Pattern - Album sorting
- * 2. Factory Pattern - Album card creation
+ * 2. Simple Factory Pattern - Album card creation
  */
 
-// Global state
+// Application state
 let albums = [];
 let filteredAlbums = [];
+let isLoading = false;
+let loadFailed = false;
 
-// DOM Elements
+// DOM elements
 const albumGrid = document.getElementById('albumGrid');
 const searchInput = document.getElementById('searchInput');
 const searchBtn = document.getElementById('searchBtn');
@@ -19,44 +21,148 @@ const genreFilter = document.getElementById('genreFilter');
 const sortBy = document.getElementById('sortBy');
 const noResults = document.getElementById('noResults');
 
-// Initialize application
+// Application initialization
 async function init() {
-    await loadAlbums();
-    populateGenreFilter();
-    updateStats();
-    renderAlbums(albums);
     attachEventListeners();
+    await refreshLibrary();
+}
+
+// Basic application error monitoring
+function logError(context, error) {
+    console.error(`[TuneVault] ${context}`, {
+        message: error instanceof Error
+            ? error.message
+            : String(error),
+        timestamp: new Date().toISOString()
+    });
+}
+
+// Display or hide status messages
+function setStatusVisibility(id, visible) {
+    const element = document.getElementById(id);
+
+    if (element && element.style) {
+        element.style.display = visible ? 'block' : 'none';
+    }
+}
+
+// Update loading state
+function setLoading(loading) {
+    isLoading = loading;
+
+    setStatusVisibility('loadingMessage', loading);
+
+    if (loading) {
+        setStatusVisibility('errorMessage', false);
+        setStatusVisibility('noResults', false);
+        setStatusVisibility('albumGrid', false);
+    }
+
+    [searchInput, searchBtn, genreFilter, sortBy]
+        .forEach(element => {
+            if (element) {
+                element.disabled = loading;
+            }
+        });
+}
+
+// Validate incoming album data
+function validateAlbumData(data) {
+    if (!Array.isArray(data)) {
+        throw new Error('Invalid album data format.');
+    }
+
+    return data.filter(album =>
+        album &&
+        typeof album === 'object' &&
+        !Array.isArray(album)
+    );
 }
 
 // Load albums from JSON
 async function loadAlbums() {
+    setLoading(true);
+    loadFailed = false;
+
     try {
         const response = await fetch('data.json');
-        albums = await response.json();
+
+        if (response.ok === false) {
+            throw new Error(
+                `HTTP request failed: ${response.status}`
+            );
+        }
+
+        const data = await response.json();
+
+        albums = validateAlbumData(data);
         filteredAlbums = [...albums];
+
+        setStatusVisibility('errorMessage', false);
+
+        return albums;
+
     } catch (error) {
-        console.error('Error loading albums:', error);
+        logError('Error loading albums', error);
+
         albums = [];
         filteredAlbums = [];
+        loadFailed = true;
+
+        setStatusVisibility('errorMessage', true);
+        setStatusVisibility('noResults', false);
+        setStatusVisibility('albumGrid', false);
+
+        return [];
+
+    } finally {
+        setLoading(false);
     }
 }
 
-// Populate genre filter dropdown
+// Refresh the entire library
+async function refreshLibrary() {
+    if (isLoading) {
+        return;
+    }
+
+    await loadAlbums();
+
+    populateGenreFilter();
+    searchAlbums();
+}
+
+// Populate genre dropdown
 function populateGenreFilter() {
+    const selectedGenre = genreFilter.value;
+
+    genreFilter.innerHTML =
+        '<option value="">All Genres</option>';
+
     const genres = [...new Set(
-        albums.map(album => album.genre)
+        albums
+            .map(album => album.genre)
+            .filter(genre =>
+                typeof genre === 'string' &&
+                genre.trim() !== ''
+            )
     )].sort();
 
     genres.forEach(genre => {
         const option = document.createElement('option');
+
         option.value = genre;
         option.textContent = genre;
+
         genreFilter.appendChild(option);
     });
+
+    genreFilter.value = genres.includes(selectedGenre)
+        ? selectedGenre
+        : '';
 }
 
-// Independent statistics calculation.
-// Separating calculations from the DOM allows unit testing.
+// Calculate library statistics
 function calculateStats(albumList) {
     if (!Array.isArray(albumList)) {
         return {
@@ -91,7 +197,7 @@ function calculateStats(albumList) {
     };
 }
 
-// Update statistics displayed on the page
+// Update displayed statistics
 function updateStats() {
     const stats = calculateStats(filteredAlbums);
 
@@ -107,9 +213,15 @@ function updateStats() {
     return stats;
 }
 
-// Render albums to the grid
+// Render album collection
 function renderAlbums(albumsToRender) {
     albumGrid.innerHTML = '';
+
+    if (loadFailed || isLoading) {
+        noResults.style.display = 'none';
+        albumGrid.style.display = 'none';
+        return;
+    }
 
     if (albumsToRender.length === 0) {
         noResults.style.display = 'block';
@@ -126,7 +238,7 @@ function renderAlbums(albumsToRender) {
     });
 }
 
-// Escape HTML characters before displaying album data.
+// Escape HTML characters for safer rendering
 function escapeHTML(value) {
     return String(value ?? '')
         .replace(/&/g, '&amp;')
@@ -136,7 +248,7 @@ function escapeHTML(value) {
 }
 
 // DESIGN PATTERN 2: Simple Factory Pattern
-// Centralizes album card creation and default values.
+// Centralizes album card creation
 class AlbumCardFactory {
 
     static create(album = {}) {
@@ -181,7 +293,7 @@ class AlbumCardFactory {
     }
 }
 
-// Maintain compatibility with existing application code.
+// Maintain compatibility with existing code
 function createAlbumCard(album) {
     return AlbumCardFactory.create(album);
 }
@@ -231,7 +343,7 @@ function filterAlbums(
     });
 }
 
-// Search functionality
+// Apply search and filters
 function searchAlbums() {
     filteredAlbums = filterAlbums(
         albums,
@@ -245,22 +357,19 @@ function searchAlbums() {
 }
 
 // DESIGN PATTERN 1: Strategy Pattern
-// Each sorting method is an independent strategy.
+// Separates individual sorting algorithms
 const sortingStrategies = {
 
-    // Sort alphabetically by artist
     artist: (a, b) =>
         String(a.artist ?? '').localeCompare(
             String(b.artist ?? '')
         ),
 
-    // Sort alphabetically by album title
     album: (a, b) =>
         String(a.album ?? '').localeCompare(
             String(b.album ?? '')
         ),
 
-    // Sort by release year, newest to oldest
     year: (a, b) =>
         (Number(b.year) || 0) -
         (Number(a.year) || 0)
@@ -296,7 +405,7 @@ function sortAlbums() {
     );
 }
 
-// Attach event listeners
+// Register application event listeners
 function attachEventListeners() {
 
     searchBtn.addEventListener(
@@ -304,29 +413,59 @@ function attachEventListeners() {
         searchAlbums
     );
 
-    // Live searching
     searchInput.addEventListener(
         'input',
         searchAlbums
     );
 
-    searchInput.addEventListener('keyup', (e) => {
-        if (e.key === 'Enter') {
+    searchInput.addEventListener('keyup', event => {
+        if (event.key === 'Enter') {
             searchAlbums();
         }
     });
 
-    // Genre filtering
     genreFilter.addEventListener(
         'change',
         searchAlbums
     );
 
-    // Sorting
     sortBy.addEventListener('change', () => {
         sortAlbums();
         renderAlbums(filteredAlbums);
     });
+
+    const retryBtn = document.getElementById('retryBtn');
+
+    if (retryBtn) {
+        retryBtn.addEventListener(
+            'click',
+            refreshLibrary
+        );
+    }
+}
+
+// Register browser-level error monitoring
+function setupErrorMonitoring() {
+    if (typeof window === 'undefined') {
+        return;
+    }
+
+    window.addEventListener('error', event => {
+        logError(
+            'Unexpected application error',
+            event.error || event.message
+        );
+    });
+
+    window.addEventListener(
+        'unhandledrejection',
+        event => {
+            logError(
+                'Unhandled promise rejection',
+                event.reason
+            );
+        }
+    );
 }
 
 // Export functions for automated testing
@@ -344,16 +483,21 @@ if (
         updateStats,
         calculateStats,
         AlbumCardFactory,
-        escapeHTML
+        escapeHTML,
+        validateAlbumData,
+        logError,
+        refreshLibrary,
+        renderAlbums
     };
 }
 
-// Start application when DOM is ready.
-// Do not initialize automatically during testing.
+// Start application when DOM is ready
 if (
     typeof process === 'undefined' ||
     process.env.NODE_ENV !== 'test'
 ) {
+    setupErrorMonitoring();
+
     if (document.readyState === 'loading') {
         document.addEventListener(
             'DOMContentLoaded',

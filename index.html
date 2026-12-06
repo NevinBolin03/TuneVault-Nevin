@@ -41,7 +41,9 @@
         <!-- Search and Filter Section -->
         <section class="controls" aria-label="Library controls">
 
-            <label for="searchInput">Search your collection</label>
+            <label for="searchInput">
+                Search your collection
+            </label>
 
             <div class="search-bar">
                 <input
@@ -115,6 +117,52 @@
                 <p>Discover your music collection</p>
             </div>
 
+            <!-- Loading Message -->
+            <div
+                id="loadingMessage"
+                class="status-message loading-message"
+                role="status"
+                aria-live="polite"
+                style="display: none;"
+            >
+                <div class="loading-spinner" aria-hidden="true"></div>
+
+                <h3>Loading your music library...</h3>
+
+                <p>Please wait while we retrieve your albums.</p>
+            </div>
+
+            <!-- Error Message -->
+            <div
+                id="errorMessage"
+                class="status-message error-message"
+                style="display: none;"
+            >
+                <div role="alert">
+                    <span class="status-icon" aria-hidden="true">⚠️</span>
+
+                    <h3>Unable to load your music library</h3>
+
+                    <p>
+                        Something went wrong while retrieving
+                        your albums.
+                    </p>
+
+                    <p>
+                        Please check your connection and try again.
+                    </p>
+                </div>
+
+                <button
+                    id="retryBtn"
+                    class="retry-button"
+                    type="button"
+                >
+                    Try Again
+                </button>
+            </div>
+
+            <!-- Album Grid -->
             <div class="album-grid" id="albumGrid">
                 <!-- Albums are dynamically inserted here -->
             </div>
@@ -127,8 +175,11 @@
                 style="display: none;"
             >
                 <span class="empty-icon" aria-hidden="true">🔍</span>
+
                 <h3>No albums found</h3>
+
                 <p>No albums match your current search.</p>
+
                 <p>Try another search or select All Genres.</p>
             </div>
 
