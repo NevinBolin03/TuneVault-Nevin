@@ -4,76 +4,147 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="TuneVault is a music library application for organizing, searching, and exploring your album collection.">
     <title>TuneVault - My Music Library</title>
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+
+    <a class="skip-link" href="#mainContent">
+        Skip to main content
+    </a>
+
     <header>
-        <div class="container">
-            <h1>🎵 TuneVault</h1>
-            <p class="tagline">Organize your music collection</p>
+        <div class="container header-content">
+            <div class="brand">
+                <h1>🎵 TuneVault</h1>
+                <p class="tagline">
+                    Your music. Your collection.
+                </p>
+            </div>
+
+            <nav aria-label="Main navigation">
+                <a href="#library">Music Library</a>
+                <a href="#stats">Statistics</a>
+            </nav>
         </div>
     </header>
 
-    <main class="container">
+    <main class="container" id="mainContent">
+
+        <section class="welcome">
+            <span class="eyebrow">YOUR COLLECTION</span>
+            <h2>My Music Library</h2>
+            <p>Explore, search, and organize your favorite albums in one place.</p>
+        </section>
+
         <!-- Search and Filter Section -->
-        <section class="controls">
+        <section class="controls" aria-label="Library controls">
+
+            <label for="searchInput">Search your collection</label>
+
             <div class="search-bar">
-                <input 
-                    type="text" 
-                    id="searchInput" 
+                <input
+                    type="search"
+                    id="searchInput"
                     placeholder="Search by artist, album, or genre..."
                     aria-label="Search music library"
                 >
-                <button id="searchBtn" aria-label="Search">Search</button>
+                <button id="searchBtn" type="button">
+                    Search
+                </button>
             </div>
-            
+
             <div class="filters">
-                <select id="genreFilter" aria-label="Filter by genre">
-                    <option value="">All Genres</option>
-                </select>
-                <select id="sortBy" aria-label="Sort albums">
-                    <option value="artist">Sort by Artist</option>
-                    <option value="album">Sort by Album</option>
-                    <option value="year">Sort by Year</option>
-                </select>
+
+                <div class="filter-group">
+                    <label for="genreFilter">Genre</label>
+                    <select id="genreFilter">
+                        <option value="">All Genres</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="sortBy">Sort by</label>
+                    <select id="sortBy">
+                        <option value="artist">Artist (A-Z)</option>
+                        <option value="album">Album (A-Z)</option>
+                        <option value="year">Year (Newest First)</option>
+                    </select>
+                </div>
+
             </div>
         </section>
 
-        <!-- Stats Section -->
-        <section class="stats" id="stats">
-            <div class="stat-card">
-                <h3 id="totalAlbums">0</h3>
-                <p>Total Albums</p>
+        <!-- Statistics Section -->
+        <section class="stats-section" aria-labelledby="statsHeading">
+
+            <div class="section-heading">
+                <h2 id="statsHeading">Collection Overview</h2>
+                <p>Statistics for your current results</p>
             </div>
-            <div class="stat-card">
-                <h3 id="totalArtists">0</h3>
-                <p>Artists</p>
-            </div>
-            <div class="stat-card">
-                <h3 id="totalGenres">0</h3>
-                <p>Genres</p>
+
+            <div class="stats" id="stats" aria-live="polite">
+
+                <div class="stat-card">
+                    <span class="stat-icon" aria-hidden="true">💿</span>
+                    <h3 id="totalAlbums">0</h3>
+                    <p>Total Albums</p>
+                </div>
+
+                <div class="stat-card">
+                    <span class="stat-icon" aria-hidden="true">🎤</span>
+                    <h3 id="totalArtists">0</h3>
+                    <p>Unique Artists</p>
+                </div>
+
+                <div class="stat-card">
+                    <span class="stat-icon" aria-hidden="true">🎸</span>
+                    <h3 id="totalGenres">0</h3>
+                    <p>Music Genres</p>
+                </div>
+
             </div>
         </section>
 
-        <!-- Album Grid -->
-        <section class="album-grid" id="albumGrid">
-            <!-- Albums will be dynamically inserted here -->
+        <!-- Album Library -->
+        <section id="library" aria-labelledby="libraryHeading">
+
+            <div class="section-heading">
+                <h2 id="libraryHeading">Your Albums</h2>
+                <p>Discover your music collection</p>
+            </div>
+
+            <div class="album-grid" id="albumGrid">
+                <!-- Albums are dynamically inserted here -->
+            </div>
+
+            <!-- No Results Message -->
+            <div
+                id="noResults"
+                class="no-results"
+                role="status"
+                style="display: none;"
+            >
+                <span class="empty-icon" aria-hidden="true">🔍</span>
+                <h3>No albums found</h3>
+                <p>No albums match your current search.</p>
+                <p>Try another search or select All Genres.</p>
+            </div>
+
         </section>
 
-        <!-- No Results Message -->
-        <div id="noResults" class="no-results" style="display: none;">
-            <p>No albums found matching your search.</p>
-        </div>
     </main>
 
     <footer>
         <div class="container">
-            <p>&copy; 2025 TuneVault. Built for music lovers.</p>
+            <p class="footer-brand">🎵 TuneVault</p>
+            <p>Built for music lovers.</p>
+            <p>&copy; 2026 TuneVault. All rights reserved.</p>
         </div>
     </footer>
 
     <script src="app.js"></script>
-<!-- Testing GitHub branch protection -->
+
 </body>
 </html>
