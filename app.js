@@ -1,3 +1,8 @@
+
+/**
+ * TuneVault - Music Library Application
+ */
+
 // Global state
 let albums = [];
 let filteredAlbums = [];
@@ -35,6 +40,7 @@ async function loadAlbums() {
 // Populate genre filter dropdown
 function populateGenreFilter() {
     const genres = [...new Set(albums.map(album => album.genre))].sort();
+
     genres.forEach(genre => {
         const option = document.createElement('option');
         option.value = genre;
@@ -46,8 +52,12 @@ function populateGenreFilter() {
 // Update statistics
 function updateStats() {
     const totalAlbums = filteredAlbums.length;
-    const totalArtists = new Set(filteredAlbums.map(album => album.artist)).size;
-    const totalGenres = new Set(filteredAlbums.map(album => album.genre)).size;
+    const totalArtists = new Set(
+        filteredAlbums.map(album => album.artist)
+    ).size;
+    const totalGenres = new Set(
+        filteredAlbums.map(album => album.genre)
+    ).size;
 
     document.getElementById('totalAlbums').textContent = totalAlbums;
     document.getElementById('totalArtists').textContent = totalArtists;
@@ -57,7 +67,7 @@ function updateStats() {
 // Render albums to the grid
 function renderAlbums(albumsToRender) {
     albumGrid.innerHTML = '';
-    
+
     if (albumsToRender.length === 0) {
         noResults.style.display = 'block';
         albumGrid.style.display = 'none';
@@ -77,6 +87,7 @@ function renderAlbums(albumsToRender) {
 function createAlbumCard(album) {
     const card = document.createElement('div');
     card.className = 'album-card';
+
     card.innerHTML = `
         <div class="album-cover">${album.emoji}</div>
         <div class="album-info">
@@ -88,24 +99,51 @@ function createAlbumCard(album) {
             </div>
         </div>
     `;
+
     return card;
+}
+
+// Independent search and filtering logic.
+// Separating this logic from the DOM makes it easier to test.
+function filterAlbums(albumList, searchTerm = '', selectedGenre = '') {
+    if (!Array.isArray(albumList)) {
+        return [];
+    }
+
+    const normalizedSearch = String(searchTerm ?? '')
+        .toLowerCase()
+        .trim();
+
+    return albumList.filter(album => {
+        if (!album || typeof album !== 'object') {
+            return false;
+        }
+
+        const artist = String(album.artist ?? '').toLowerCase();
+        const title = String(album.album ?? '').toLowerCase();
+        const genre = String(album.genre ?? '').toLowerCase();
+
+        const matchesSearch =
+            normalizedSearch === '' ||
+            artist.includes(normalizedSearch) ||
+            title.includes(normalizedSearch) ||
+            genre.includes(normalizedSearch);
+
+        const matchesGenre =
+            selectedGenre === '' ||
+            album.genre === selectedGenre;
+
+        return matchesSearch && matchesGenre;
+    });
 }
 
 // Search functionality
 function searchAlbums() {
-    const searchTerm = searchInput.value.toLowerCase().trim();
-    const selectedGenre = genreFilter.value;
-
-    filteredAlbums = albums.filter(album => {
-        const matchesSearch = searchTerm === '' || 
-            album.artist.toLowerCase().includes(searchTerm) ||
-            album.album.toLowerCase().includes(searchTerm) ||
-            album.genre.toLowerCase().includes(searchTerm);
-
-        const matchesGenre = selectedGenre === '' || album.genre === selectedGenre;
-
-        return matchesSearch && matchesGenre;
-    });
+    filteredAlbums = filterAlbums(
+        albums,
+        searchInput.value,
+        genreFilter.value
+    );
 
     sortAlbums();
     updateStats();
@@ -117,7 +155,7 @@ function sortAlbums() {
     const sortValue = sortBy.value;
 
     filteredAlbums.sort((a, b) => {
-        switch(sortValue) {
+        switch (sortValue) {
             case 'artist':
                 return a.artist.localeCompare(b.artist);
             case 'album':
@@ -133,12 +171,18 @@ function sortAlbums() {
 // Attach event listeners
 function attachEventListeners() {
     searchBtn.addEventListener('click', searchAlbums);
+
+    // Update results as the user types.
+    searchInput.addEventListener('input', searchAlbums);
+
     searchInput.addEventListener('keyup', (e) => {
         if (e.key === 'Enter') {
             searchAlbums();
         }
     });
+
     genreFilter.addEventListener('change', searchAlbums);
+
     sortBy.addEventListener('change', () => {
         sortAlbums();
         renderAlbums(filteredAlbums);
@@ -150,13 +194,14 @@ if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
         loadAlbums,
         searchAlbums,
+        filterAlbums,
         sortAlbums,
         createAlbumCard,
         updateStats
     };
 }
 
-// Start the app when DOM is ready (but NOT during testing)
+// Start the app when DOM is ready, except during testing.
 if (typeof process === 'undefined' || process.env.NODE_ENV !== 'test') {
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', init);
