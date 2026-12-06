@@ -39,7 +39,9 @@ async function loadAlbums() {
 
 // Populate genre filter dropdown
 function populateGenreFilter() {
-    const genres = [...new Set(albums.map(album => album.genre))].sort();
+    const genres = [...new Set(
+        albums.map(album => album.genre)
+    )].sort();
 
     genres.forEach(genre => {
         const option = document.createElement('option');
@@ -52,9 +54,11 @@ function populateGenreFilter() {
 // Update statistics
 function updateStats() {
     const totalAlbums = filteredAlbums.length;
+
     const totalArtists = new Set(
         filteredAlbums.map(album => album.artist)
     ).size;
+
     const totalGenres = new Set(
         filteredAlbums.map(album => album.genre)
     ).size;
@@ -105,7 +109,11 @@ function createAlbumCard(album) {
 
 // Independent search and filtering logic.
 // Separating this logic from the DOM makes it easier to test.
-function filterAlbums(albumList, searchTerm = '', selectedGenre = '') {
+function filterAlbums(
+    albumList,
+    searchTerm = '',
+    selectedGenre = ''
+) {
     if (!Array.isArray(albumList)) {
         return [];
     }
@@ -119,9 +127,17 @@ function filterAlbums(albumList, searchTerm = '', selectedGenre = '') {
             return false;
         }
 
-        const artist = String(album.artist ?? '').toLowerCase();
-        const title = String(album.album ?? '').toLowerCase();
-        const genre = String(album.genre ?? '').toLowerCase();
+        const artist = String(
+            album.artist ?? ''
+        ).toLowerCase();
+
+        const title = String(
+            album.album ?? ''
+        ).toLowerCase();
+
+        const genre = String(
+            album.genre ?? ''
+        ).toLowerCase();
 
         const matchesSearch =
             normalizedSearch === '' ||
@@ -150,61 +166,123 @@ function searchAlbums() {
     renderAlbums(filteredAlbums);
 }
 
-// Sort albums
-function sortAlbums() {
-    const sortValue = sortBy.value;
+// DESIGN PATTERN 1: Strategy Pattern
+// Each sorting method is a separate strategy.
+// This allows new sorting options to be added
+// without changing the main sorting function.
+const sortingStrategies = {
 
-    filteredAlbums.sort((a, b) => {
-        switch (sortValue) {
-            case 'artist':
-                return a.artist.localeCompare(b.artist);
-            case 'album':
-                return a.album.localeCompare(b.album);
-            case 'year':
-                return b.year - a.year;
-            default:
-                return 0;
-        }
-    });
+    // Sort alphabetically by artist
+    artist: (a, b) =>
+        String(a.artist ?? '').localeCompare(
+            String(b.artist ?? '')
+        ),
+
+    // Sort alphabetically by album title
+    album: (a, b) =>
+        String(a.album ?? '').localeCompare(
+            String(b.album ?? '')
+        ),
+
+    // Sort by release year, newest to oldest
+    year: (a, b) =>
+        (Number(b.year) || 0) -
+        (Number(a.year) || 0)
+};
+
+// Independent sorting function for automated testing
+function sortAlbumList(albumList, sortValue) {
+    if (!Array.isArray(albumList)) {
+        return [];
+    }
+
+    // Copy the array to avoid modifying the original data.
+    const sortedAlbums = [...albumList];
+
+    if (
+        Object.prototype.hasOwnProperty.call(
+            sortingStrategies,
+            sortValue
+        )
+    ) {
+        sortedAlbums.sort(
+            sortingStrategies[sortValue]
+        );
+    }
+
+    return sortedAlbums;
+}
+
+// Apply the selected sorting strategy
+function sortAlbums() {
+    filteredAlbums = sortAlbumList(
+        filteredAlbums,
+        sortBy.value
+    );
 }
 
 // Attach event listeners
 function attachEventListeners() {
-    searchBtn.addEventListener('click', searchAlbums);
 
-    // Update results as the user types.
-    searchInput.addEventListener('input', searchAlbums);
+    // Search button
+    searchBtn.addEventListener(
+        'click',
+        searchAlbums
+    );
 
+    // Update search results as the user types
+    searchInput.addEventListener(
+        'input',
+        searchAlbums
+    );
+
+    // Allow searching with the Enter key
     searchInput.addEventListener('keyup', (e) => {
         if (e.key === 'Enter') {
             searchAlbums();
         }
     });
 
-    genreFilter.addEventListener('change', searchAlbums);
+    // Genre filtering
+    genreFilter.addEventListener(
+        'change',
+        searchAlbums
+    );
 
+    // Sorting
     sortBy.addEventListener('change', () => {
         sortAlbums();
         renderAlbums(filteredAlbums);
     });
 }
 
-// Export functions for testing
-if (typeof module !== 'undefined' && module.exports) {
+// Export functions for automated testing
+if (
+    typeof module !== 'undefined' &&
+    module.exports
+) {
     module.exports = {
         loadAlbums,
         searchAlbums,
         filterAlbums,
         sortAlbums,
+        sortAlbumList,
         createAlbumCard,
         updateStats
     };
 }
 
-// Start the app when DOM is ready, except during testing.
-if (typeof process === 'undefined' || process.env.NODE_ENV !== 'test') {
+// Start the app when the DOM is ready,
+// but do not initialize automatically during testing.
+if (
+    typeof process === 'undefined' ||
+    process.env.NODE_ENV !== 'test'
+) {
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
+        document.addEventListener(
+            'DOMContentLoaded',
+            init
+        );
     } else {
         init();
     }
