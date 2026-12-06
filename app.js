@@ -1,6 +1,10 @@
 
 /**
  * TuneVault - Music Library Application
+ *
+ * Design Patterns:
+ * 1. Strategy Pattern - Album sorting
+ * 2. Factory Pattern - Album card creation
  */
 
 // Global state
@@ -15,7 +19,7 @@ const genreFilter = document.getElementById('genreFilter');
 const sortBy = document.getElementById('sortBy');
 const noResults = document.getElementById('noResults');
 
-// Initialize app
+// Initialize application
 async function init() {
     await loadAlbums();
     populateGenreFilter();
@@ -51,21 +55,56 @@ function populateGenreFilter() {
     });
 }
 
-// Update statistics
+// Independent statistics calculation.
+// Separating calculations from the DOM allows unit testing.
+function calculateStats(albumList) {
+    if (!Array.isArray(albumList)) {
+        return {
+            totalAlbums: 0,
+            totalArtists: 0,
+            totalGenres: 0
+        };
+    }
+
+    const validAlbums = albumList.filter(
+        album => album && typeof album === 'object'
+    );
+
+    const artists = validAlbums
+        .map(album => album.artist)
+        .filter(artist =>
+            typeof artist === 'string' &&
+            artist.trim() !== ''
+        );
+
+    const genres = validAlbums
+        .map(album => album.genre)
+        .filter(genre =>
+            typeof genre === 'string' &&
+            genre.trim() !== ''
+        );
+
+    return {
+        totalAlbums: validAlbums.length,
+        totalArtists: new Set(artists).size,
+        totalGenres: new Set(genres).size
+    };
+}
+
+// Update statistics displayed on the page
 function updateStats() {
-    const totalAlbums = filteredAlbums.length;
+    const stats = calculateStats(filteredAlbums);
 
-    const totalArtists = new Set(
-        filteredAlbums.map(album => album.artist)
-    ).size;
+    document.getElementById('totalAlbums').textContent =
+        stats.totalAlbums;
 
-    const totalGenres = new Set(
-        filteredAlbums.map(album => album.genre)
-    ).size;
+    document.getElementById('totalArtists').textContent =
+        stats.totalArtists;
 
-    document.getElementById('totalAlbums').textContent = totalAlbums;
-    document.getElementById('totalArtists').textContent = totalArtists;
-    document.getElementById('totalGenres').textContent = totalGenres;
+    document.getElementById('totalGenres').textContent =
+        stats.totalGenres;
+
+    return stats;
 }
 
 // Render albums to the grid
@@ -87,28 +126,67 @@ function renderAlbums(albumsToRender) {
     });
 }
 
-// Create album card element
-function createAlbumCard(album) {
-    const card = document.createElement('div');
-    card.className = 'album-card';
-
-    card.innerHTML = `
-        <div class="album-cover">${album.emoji}</div>
-        <div class="album-info">
-            <h3>${album.album}</h3>
-            <p class="artist">${album.artist}</p>
-            <div class="album-details">
-                <span class="genre-tag">${album.genre}</span>
-                <span class="year">${album.year}</span>
-            </div>
-        </div>
-    `;
-
-    return card;
+// Escape HTML characters before displaying album data.
+function escapeHTML(value) {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
 }
 
-// Independent search and filtering logic.
-// Separating this logic from the DOM makes it easier to test.
+// DESIGN PATTERN 2: Simple Factory Pattern
+// Centralizes album card creation and default values.
+class AlbumCardFactory {
+
+    static create(album = {}) {
+        album = album || {};
+
+        const card = document.createElement('div');
+        card.className = 'album-card';
+
+        const title = escapeHTML(
+            album.album || 'Unknown Album'
+        );
+
+        const artist = escapeHTML(
+            album.artist || 'Unknown Artist'
+        );
+
+        const genre = escapeHTML(
+            album.genre || 'Unknown Genre'
+        );
+
+        const year = escapeHTML(
+            album.year || 'Unknown Year'
+        );
+
+        const emoji = escapeHTML(
+            album.emoji || '🎵'
+        );
+
+        card.innerHTML = `
+            <div class="album-cover">${emoji}</div>
+            <div class="album-info">
+                <h3>${title}</h3>
+                <p class="artist">${artist}</p>
+                <div class="album-details">
+                    <span class="genre-tag">${genre}</span>
+                    <span class="year">${year}</span>
+                </div>
+            </div>
+        `;
+
+        return card;
+    }
+}
+
+// Maintain compatibility with existing application code.
+function createAlbumCard(album) {
+    return AlbumCardFactory.create(album);
+}
+
+// Independent search and filtering logic
 function filterAlbums(
     albumList,
     searchTerm = '',
@@ -167,9 +245,7 @@ function searchAlbums() {
 }
 
 // DESIGN PATTERN 1: Strategy Pattern
-// Each sorting method is a separate strategy.
-// This allows new sorting options to be added
-// without changing the main sorting function.
+// Each sorting method is an independent strategy.
 const sortingStrategies = {
 
     // Sort alphabetically by artist
@@ -190,13 +266,12 @@ const sortingStrategies = {
         (Number(a.year) || 0)
 };
 
-// Independent sorting function for automated testing
+// Independent sorting function
 function sortAlbumList(albumList, sortValue) {
     if (!Array.isArray(albumList)) {
         return [];
     }
 
-    // Copy the array to avoid modifying the original data.
     const sortedAlbums = [...albumList];
 
     if (
@@ -213,7 +288,7 @@ function sortAlbumList(albumList, sortValue) {
     return sortedAlbums;
 }
 
-// Apply the selected sorting strategy
+// Apply selected sorting strategy
 function sortAlbums() {
     filteredAlbums = sortAlbumList(
         filteredAlbums,
@@ -224,19 +299,17 @@ function sortAlbums() {
 // Attach event listeners
 function attachEventListeners() {
 
-    // Search button
     searchBtn.addEventListener(
         'click',
         searchAlbums
     );
 
-    // Update search results as the user types
+    // Live searching
     searchInput.addEventListener(
         'input',
         searchAlbums
     );
 
-    // Allow searching with the Enter key
     searchInput.addEventListener('keyup', (e) => {
         if (e.key === 'Enter') {
             searchAlbums();
@@ -268,12 +341,15 @@ if (
         sortAlbums,
         sortAlbumList,
         createAlbumCard,
-        updateStats
+        updateStats,
+        calculateStats,
+        AlbumCardFactory,
+        escapeHTML
     };
 }
 
-// Start the app when the DOM is ready,
-// but do not initialize automatically during testing.
+// Start application when DOM is ready.
+// Do not initialize automatically during testing.
 if (
     typeof process === 'undefined' ||
     process.env.NODE_ENV !== 'test'
