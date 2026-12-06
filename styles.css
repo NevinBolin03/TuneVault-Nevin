@@ -12,6 +12,8 @@
     --text: #f8fafc;
     --text-secondary: #b8c4d4;
     --border: #3b4b63;
+    --error: #fca5a5;
+    --error-background: #351c29;
     --radius: 14px;
     --shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
 }
@@ -80,6 +82,14 @@ select {
 
 .skip-link:focus {
     top: 12px;
+}
+
+/* Disabled Controls */
+button:disabled,
+input:disabled,
+select:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
 }
 
 /* Header */
@@ -203,8 +213,12 @@ nav a:hover {
     transition: background 0.2s;
 }
 
-.search-bar button:hover {
+.search-bar button:hover:not(:disabled) {
     background: #6d28d9;
+}
+
+.search-bar button:disabled {
+    cursor: not-allowed;
 }
 
 /* Filter Controls */
@@ -230,8 +244,12 @@ nav a:hover {
     color-scheme: dark;
 }
 
-.filters select:hover {
+.filters select:hover:not(:disabled) {
     border-color: var(--accent);
+}
+
+.filters select:disabled {
+    cursor: not-allowed;
 }
 
 /* Section Headings */
@@ -394,32 +412,102 @@ nav a:hover {
     font-size: 0.85rem;
 }
 
-/* No Results */
+/* Shared Status Message Styles */
+.status-message,
 .no-results {
     text-align: center;
     padding: 60px 24px;
     background: var(--surface);
-    border: 1px dashed var(--border);
+    border: 1px solid var(--border);
     border-radius: var(--radius);
     margin-bottom: 40px;
+    box-shadow: var(--shadow);
 }
 
-.empty-icon {
-    display: block;
-    font-size: 3rem;
-    margin-bottom: 16px;
-}
-
+.status-message h3,
 .no-results h3 {
     color: var(--text);
     font-size: 1.5rem;
     margin-bottom: 10px;
 }
 
+.status-message p,
 .no-results p {
     color: var(--text-secondary);
     font-size: 1rem;
     margin-top: 5px;
+}
+
+.status-icon,
+.empty-icon {
+    display: block;
+    font-size: 3rem;
+    margin-bottom: 16px;
+}
+
+/* Loading State */
+.loading-message {
+    border-color: var(--primary);
+}
+
+.loading-spinner {
+    width: 48px;
+    height: 48px;
+    margin: 0 auto 24px;
+    border: 5px solid var(--surface-light);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Error State */
+.error-message {
+    background: var(--error-background);
+    border-color: var(--error);
+}
+
+.error-message h3 {
+    color: var(--error);
+}
+
+/* Retry Button */
+.retry-button {
+    display: inline-block;
+    margin-top: 24px;
+    padding: 12px 28px;
+    background: var(--primary-hover);
+    color: white;
+    border: none;
+    border-radius: 9px;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+        background 0.2s,
+        transform 0.2s;
+}
+
+.retry-button:hover:not(:disabled) {
+    background: #6d28d9;
+    transform: translateY(-2px);
+}
+
+.retry-button:active:not(:disabled) {
+    transform: translateY(0);
+}
+
+/* No Results */
+.no-results {
+    border-style: dashed;
 }
 
 /* Footer */
@@ -483,6 +571,11 @@ footer .footer-brand {
     .album-grid {
         gap: 16px;
     }
+
+    .status-message,
+    .no-results {
+        padding: 40px 18px;
+    }
 }
 
 /* Smaller Mobile Screens */
@@ -519,9 +612,18 @@ footer .footer-brand {
     .album-cover {
         height: 180px;
     }
+
+    .retry-button {
+        width: 100%;
+    }
+
+    .status-message h3,
+    .no-results h3 {
+        font-size: 1.25rem;
+    }
 }
 
-/* Respect reduced-motion accessibility preferences */
+/* Reduced Motion Accessibility */
 @media (prefers-reduced-motion: reduce) {
 
     html {
@@ -535,7 +637,8 @@ footer .footer-brand {
         animation: none !important;
     }
 
-    .album-card:hover {
+    .album-card:hover,
+    .retry-button:hover {
         transform: none;
     }
 }
